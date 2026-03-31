@@ -16,6 +16,18 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 - **API codegen**: Orval (from OpenAPI spec)
 - **Build**: esbuild (CJS bundle)
 
+## Photobooth Features
+
+- Camera permission requested on landing page before entering the booth
+- Timer choice: Instant (0s), 3 seconds, or 5 seconds — with audible beep countdown and shutter sound
+- Aspect ratio choice: 1:1, 4:3, 16:9, 9:16 — preview shown live on camera before shooting
+- 4-photo strip capture sequence with keep/retake decision after each shot
+- Border/frame designs: Classic, Pastel Pink, Pastel Blue, Gold, Noir, Polka Dots, Film Strip, None
+- Photo filters: Normal, B&W, Warm, Cool, Vivid, Faded
+- Delete individual photos from the strip in preview
+- Download full strip or individual photos to device
+- Full pastel color theme
+
 ## Structure
 
 ```text
