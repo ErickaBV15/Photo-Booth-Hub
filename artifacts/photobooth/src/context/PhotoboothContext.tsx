@@ -3,7 +3,7 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 export type FrameStyle = 'classic' | 'gold' | 'noir' | 'pastel-pink' | 'pastel-blue' | 'polka' | 'film' | 'none';
 export type FilterStyle = 'none' | 'bw' | 'warm' | 'cool' | 'vivid' | 'fade';
 export type AspectRatio = '1:1' | '4:3' | '16:9' | '9:16';
-export type TimerDuration = 0 | 3 | 5;
+export type TimerDuration = 0 | 3 | 5 | 10;
 
 interface PhotoboothContextType {
   photos: string[];
