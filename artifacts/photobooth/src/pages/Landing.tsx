@@ -50,7 +50,7 @@ export default function Landing() {
             SnapBooth
           </h1>
           <p className="text-lg text-muted-foreground max-w-sm mx-auto leading-relaxed">
-            Capture four magical moments. Choose your timer, frame, and style — then keep the memories forever.
+            Capture your  magical moments. Choose your timer, frame, and style — then keep the memories forever.
           </p>
         </motion.div>
 
