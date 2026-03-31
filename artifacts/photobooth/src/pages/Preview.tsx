@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useLocation } from 'wouter';
 import { motion, AnimatePresence } from 'framer-motion';
-import { usePhotobooth, FrameStyle, FilterStyle } from '@/context/PhotoboothContext';
+import { usePhotobooth, FrameStyle, FilterStyle, GRID_LAYOUTS } from '@/context/PhotoboothContext';
 import { Button } from '@/components/ui/button';
 import { Download, RefreshCcw, Trash2, Check, ChevronDown, ChevronUp } from 'lucide-react';
+
+const APP_NAME = 'Snap & Smile';
 
 const FILTER_OPTIONS: { id: FilterStyle; label: string; css: string }[] = [
   { id: 'none', label: 'Normal', css: 'none' },
@@ -44,7 +46,9 @@ function getFrameClass(frame: FrameStyle) {
 
 export default function Preview() {
   const [, setLocation] = useLocation();
-  const { photos, selectedFrame, setSelectedFrame, selectedFilter, setSelectedFilter, clearPhotos, aspectRatio } = usePhotobooth();
+  const { photos, selectedFrame, setSelectedFrame, selectedFilter, setSelectedFilter, clearPhotos, aspectRatio, gridLayout } = usePhotobooth();
+  const layoutConfig = GRID_LAYOUTS.find(l => l.id === gridLayout) ?? GRID_LAYOUTS[6];
+  const cols = layoutConfig.cols;
   const [localPhotos, setLocalPhotos] = useState<(string | null)[]>([]);
   const [isDownloading, setIsDownloading] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -75,7 +79,7 @@ export default function Preview() {
     if (!dataUrl) return;
     const a = document.createElement('a');
     a.href = dataUrl;
-    a.download = `snapbooth-photo-${index + 1}-${Date.now()}.jpg`;
+    a.download = `snap-smile-photo-${index + 1}-${Date.now()}.jpg`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -92,15 +96,21 @@ export default function Preview() {
       if (!ctx) return;
 
       const [wRatio, hRatio] = aspectRatio.split(':').map(Number);
-      const photoW = 900;
-      const photoH = Math.round(photoW * hRatio / wRatio);
-      const gap = 24;
-      const padX = 60;
-      const padTop = 60;
-      const padBottom = 120;
+      const gap = 20;
+      const padX = cols === 1 ? 56 : 40;
+      const padTop = 50;
+      const padBottom = 110;
 
-      const totalW = photoW + padX * 2;
-      const totalH = photoH * validPhotos.length + gap * (validPhotos.length - 1) + padTop + padBottom;
+      const rows = Math.ceil(validPhotos.length / cols);
+      const colsActual = Math.min(cols, validPhotos.length);
+
+      // Photo width depends on number of columns
+      const baseW = cols === 1 ? 900 : cols === 2 ? 420 : 260;
+      const photoW = baseW;
+      const photoH = Math.round(photoW * hRatio / wRatio);
+
+      const totalW = photoW * colsActual + gap * (colsActual - 1) + padX * 2;
+      const totalH = photoH * rows + gap * (rows - 1) + padTop + padBottom;
 
       canvas.width = totalW;
       canvas.height = totalH;
@@ -115,19 +125,17 @@ export default function Preview() {
         ctx.fillStyle = '#fbb6ce';
         for (let x = 0; x < totalW; x += 24) {
           for (let y = 0; y < totalH; y += 24) {
-            ctx.beginPath();
-            ctx.arc(x, y, 4, 0, Math.PI * 2);
-            ctx.fill();
+            ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
           }
         }
       } else if (selectedFrame === 'film') {
         ctx.fillStyle = '#27272a';
         ctx.fillRect(0, 0, totalW, totalH);
         ctx.fillStyle = '#3f3f46';
-        const holeW = 20, holeH = 14, holeGap = 18;
-        for (let y = 20; y < totalH; y += holeH + holeGap) {
-          ctx.roundRect(8, y, holeW, holeH, 3);
-          ctx.roundRect(totalW - 28, y, holeW, holeH, 3);
+        const holeW = 18, holeH = 12, holeGap = 16;
+        for (let y = 18; y < totalH; y += holeH + holeGap) {
+          ctx.roundRect(6, y, holeW, holeH, 3);
+          ctx.roundRect(totalW - 24, y, holeW, holeH, 3);
         }
         ctx.fill();
       } else {
@@ -136,11 +144,9 @@ export default function Preview() {
       }
 
       if (selectedFrame === 'gold') {
-        ctx.strokeStyle = '#f59e0b';
-        ctx.lineWidth = 10;
+        ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 10;
         ctx.strokeRect(5, 5, totalW - 10, totalH - 10);
-        ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 3;
+        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
         ctx.strokeRect(14, 14, totalW - 28, totalH - 28);
       }
 
@@ -152,21 +158,24 @@ export default function Preview() {
 
       const images = await Promise.all(validPhotos.map(loadImg));
       images.forEach((img, i) => {
-        const y = padTop + i * (photoH + gap);
-        ctx.drawImage(img, padX, y, photoW, photoH);
+        const col = i % colsActual;
+        const row = Math.floor(i / colsActual);
+        const x = padX + col * (photoW + gap);
+        const y = padTop + row * (photoH + gap);
+        ctx.drawImage(img, x, y, photoW, photoH);
       });
 
       ctx.filter = 'none';
       ctx.fillStyle = textColor;
-      ctx.font = `bold 52px "Playfair Display", Georgia, serif`;
+      ctx.font = `bold ${cols === 1 ? 48 : 36}px "Playfair Display", Georgia, serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('SnapBooth', totalW / 2, totalH - padBottom / 2);
+      ctx.fillText(APP_NAME, totalW / 2, totalH - padBottom / 2);
 
       const dataUrl = canvas.toDataURL('image/jpeg', 0.95);
       const a = document.createElement('a');
       a.href = dataUrl;
-      a.download = `snapbooth-strip-${Date.now()}.jpg`;
+      a.download = `snap-smile-strip-${Date.now()}.jpg`;
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
@@ -175,14 +184,18 @@ export default function Preview() {
     } finally {
       setIsDownloading(false);
     }
-  }, [localPhotos, selectedFrame, selectedFilter, aspectRatio, isDownloading]);
+  }, [localPhotos, selectedFrame, selectedFilter, aspectRatio, isDownloading, cols]);
 
   if (!localPhotos.length) return null;
 
   const frameClass = getFrameClass(selectedFrame);
   const filterCss = getFilterCss(selectedFilter);
-  const [wRatio, hRatio] = aspectRatio.split(':').map(Number);
   const ratioClass = aspectRatio === '1:1' ? 'aspect-square' : aspectRatio === '4:3' ? 'aspect-[4/3]' : aspectRatio === '16:9' ? 'aspect-video' : 'aspect-[9/16]';
+  const stripWidth = cols === 1 ? 'w-64 md:w-72' : cols === 2 ? 'w-72 md:w-88' : 'w-80 md:w-96';
+  const photoGrid = cols === 1
+    ? 'flex flex-col gap-2'
+    : `grid gap-2` ;
+  const photoGridStyle = cols > 1 ? { gridTemplateColumns: `repeat(${cols}, 1fr)` } : {};
 
   return (
     <div className="min-h-screen preview-bg flex flex-col xl:flex-row items-start justify-center p-6 gap-8">
@@ -194,8 +207,8 @@ export default function Preview() {
         transition={{ type: 'spring', stiffness: 100, damping: 16 }}
         className="xl:sticky xl:top-6"
       >
-        <div className={`relative w-64 md:w-72 ${frameClass}`} style={{ filter: filterCss }}>
-          <div className="flex flex-col gap-2">
+        <div className={`relative ${stripWidth} ${frameClass}`} style={{ filter: filterCss }}>
+          <div className={photoGrid} style={photoGridStyle}>
             {localPhotos.map((photo, i) => (
               <div key={i} className={`relative overflow-hidden ${ratioClass} w-full bg-rose-50`}>
                 {photo ? (
@@ -210,7 +223,7 @@ export default function Preview() {
           </div>
           {selectedFrame !== 'none' && (
             <p className={`text-center font-serif font-bold mt-3 text-sm ${selectedFrame === 'noir' || selectedFrame === 'film' ? 'text-white' : 'text-foreground/70'}`}>
-              SnapBooth
+              {APP_NAME}
             </p>
           )}
         </div>

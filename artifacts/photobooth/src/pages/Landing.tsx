@@ -46,8 +46,8 @@ export default function Landing() {
           >
             <Camera size={52} strokeWidth={1.5} />
           </motion.div>
-          <h1 className="text-7xl md:text-8xl font-serif font-bold tracking-tight text-foreground">
-            SnapBooth
+          <h1 className="text-6xl md:text-8xl font-serif font-bold tracking-tight text-foreground">
+            Snap & Smile
           </h1>
           <p className="text-lg text-muted-foreground max-w-sm mx-auto leading-relaxed">
             Capture your  magical moments. Choose your timer, frame, and style — then keep the memories forever.
@@ -137,7 +137,7 @@ export default function Landing() {
         {['bg-rose-100', 'bg-purple-100', 'bg-yellow-100', 'bg-blue-100'].map((c, i) => (
           <div key={i} className={`w-28 h-20 ${c} rounded-sm`} />
         ))}
-        <p className="text-center text-xs font-serif text-muted-foreground mt-1">SnapBooth</p>
+        <p className="text-center text-xs font-serif text-muted-foreground mt-1">Snap & Smile</p>
       </motion.div>
 
       <motion.div
@@ -149,7 +149,7 @@ export default function Landing() {
         {['bg-blue-100', 'bg-rose-100', 'bg-green-100', 'bg-orange-100'].map((c, i) => (
           <div key={i} className={`w-24 h-18 ${c} rounded-sm h-16`} />
         ))}
-        <p className="text-center text-xs font-serif text-muted-foreground mt-1">SnapBooth</p>
+        <p className="text-center text-xs font-serif text-muted-foreground mt-1">Snap & Smile</p>
       </motion.div>
     </div>
   );
