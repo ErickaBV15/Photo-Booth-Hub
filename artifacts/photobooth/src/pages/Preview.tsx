@@ -198,14 +198,14 @@ export default function Preview() {
   const photoGridStyle = cols > 1 ? { gridTemplateColumns: `repeat(${cols}, 1fr)` } : {};
 
   return (
-    <div className="min-h-screen preview-bg flex flex-col xl:flex-row items-start justify-center p-6 gap-8">
+    <div className="h-screen preview-bg flex flex-row overflow-hidden">
 
-      {/* Strip */}
+      {/* ── Left: Photo strip (centered, never scrolls away) ── */}
       <motion.div
-        initial={{ y: 60, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: 'spring', stiffness: 100, damping: 16 }}
-        className="xl:sticky xl:top-6"
+        initial={{ x: -40, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ type: 'spring', stiffness: 120, damping: 18 }}
+        className="flex-1 flex items-center justify-center p-6 overflow-y-auto"
       >
         <div className={`relative ${stripWidth} ${frameClass}`} style={{ filter: filterCss }}>
           <div className={photoGrid} style={photoGridStyle}>
@@ -229,161 +229,131 @@ export default function Preview() {
         </div>
       </motion.div>
 
-      {/* Controls */}
+      {/* ── Right: Controls panel — independently scrollable ── */}
       <motion.div
-        initial={{ x: 50, opacity: 0 }}
+        initial={{ x: 60, opacity: 0 }}
         animate={{ x: 0, opacity: 1 }}
-        transition={{ delay: 0.15 }}
-        className="flex-1 max-w-sm w-full flex flex-col gap-5"
+        transition={{ delay: 0.12 }}
+        className="w-80 shrink-0 h-full border-l border-rose-100 bg-white/60 backdrop-blur-md flex flex-col overflow-hidden"
       >
-        {/* Photo management */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-3xl p-5 shadow-sm border border-rose-100">
-          <p className="font-semibold text-sm text-foreground mb-3">Manage Photos</p>
-          <div className="flex flex-col gap-2">
-            {localPhotos.map((photo, i) => (
-              <div key={i} className="flex items-center gap-3">
-                <div className={`w-12 rounded-sm overflow-hidden bg-rose-50 ${ratioClass}`} style={{ width: 48 }}>
-                  {photo
-                    ? <img src={photo} alt="" className="w-full h-full object-cover" />
-                    : <div className="w-full h-full bg-gray-100" />
-                  }
-                </div>
-                <span className="text-sm text-muted-foreground flex-1">Photo {i + 1}</span>
-                <div className="flex gap-1">
-                  {photo ? (
-                    <>
-                      <button
-                        onClick={() => downloadSingle(photo, i)}
-                        className="p-1.5 rounded-full hover:bg-rose-50 text-rose-400 transition-colors"
-                        title="Save this photo"
-                      >
-                        <Download className="w-3.5 h-3.5" />
+        {/* Scrollable content */}
+        <div className="flex-1 overflow-y-auto p-5 flex flex-col gap-4">
+
+          {/* Manage Photos */}
+          <div className="bg-white/80 rounded-2xl p-4 shadow-sm border border-rose-100">
+            <p className="font-semibold text-sm text-foreground mb-3">Manage Photos</p>
+            <div className="flex flex-col gap-2">
+              {localPhotos.map((photo, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <div className={`rounded-sm overflow-hidden bg-rose-50 shrink-0 ${ratioClass}`} style={{ width: 44, height: 44 }}>
+                    {photo
+                      ? <img src={photo} alt="" className="w-full h-full object-cover" />
+                      : <div className="w-full h-full bg-gray-100" />
+                    }
+                  </div>
+                  <span className="text-sm text-muted-foreground flex-1">Photo {i + 1}</span>
+                  <div className="flex gap-1">
+                    {photo ? (
+                      <>
+                        <button onClick={() => downloadSingle(photo, i)}
+                          className="p-1.5 rounded-full hover:bg-rose-50 text-rose-400 transition-colors" title="Save">
+                          <Download className="w-3.5 h-3.5" />
+                        </button>
+                        <button onClick={() => deletePhoto(i)}
+                          className="p-1.5 rounded-full hover:bg-red-50 text-red-400 transition-colors" title="Delete">
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </>
+                    ) : (
+                      <button onClick={() => restorePhoto(i)}
+                        className="p-1.5 rounded-full hover:bg-green-50 text-green-500 transition-colors" title="Restore">
+                        <Check className="w-3.5 h-3.5" />
                       </button>
-                      <button
-                        onClick={() => deletePhoto(i)}
-                        className="p-1.5 rounded-full hover:bg-red-50 text-red-400 transition-colors"
-                        title="Delete"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      onClick={() => restorePhoto(i)}
-                      className="p-1.5 rounded-full hover:bg-green-50 text-green-500 transition-colors"
-                      title="Restore"
-                    >
-                      <Check className="w-3.5 h-3.5" />
-                    </button>
-                  )}
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
+
+          {/* Border Design */}
+          <div className="bg-white/80 rounded-2xl p-4 shadow-sm border border-purple-100">
+            <button onClick={() => setShowBorders(v => !v)}
+              className="flex items-center justify-between w-full font-semibold text-sm text-foreground">
+              Border Design
+              {showBorders ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+            </button>
+            <AnimatePresence>
+              {showBorders && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  <div className="grid grid-cols-4 gap-2 mt-3">
+                    {BORDER_OPTIONS.map(opt => (
+                      <button key={opt.id} onClick={() => setSelectedFrame(opt.id)}
+                        className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs transition-all ${
+                          selectedFrame === opt.id ? 'ring-2 ring-purple-400 bg-purple-50' : 'hover:bg-gray-50'
+                        }`}
+                      >
+                        <div className="w-7 h-7 rounded-sm border border-gray-200"
+                          style={{ background: opt.bg === 'transparent' ? 'repeating-linear-gradient(45deg,#e5e7eb 0,#e5e7eb 2px,white 2px,white 8px)' : opt.bg }} />
+                        <span className="text-muted-foreground leading-none">{opt.label}</span>
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* Photo Filter */}
+          <div className="bg-white/80 rounded-2xl p-4 shadow-sm border border-blue-100">
+            <button onClick={() => setShowFilters(v => !v)}
+              className="flex items-center justify-between w-full font-semibold text-sm text-foreground">
+              Photo Filter
+              {showFilters ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+            </button>
+            <AnimatePresence>
+              {showFilters && (
+                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                  <div className="grid grid-cols-3 gap-2 mt-3">
+                    {FILTER_OPTIONS.map(f => (
+                      <button key={f.id} onClick={() => setSelectedFilter(f.id)}
+                        className={`py-2 px-2 rounded-xl text-sm font-medium transition-all ${
+                          selectedFilter === f.id
+                            ? 'bg-blue-400 text-white shadow-md scale-105'
+                            : 'bg-white hover:bg-blue-50 text-foreground border border-blue-100'
+                        }`}
+                      >
+                        {f.label}
+                      </button>
+                    ))}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+
         </div>
 
-        {/* Border picker */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-3xl p-5 shadow-sm border border-purple-100">
-          <button
-            onClick={() => setShowBorders(v => !v)}
-            className="flex items-center justify-between w-full font-semibold text-sm text-foreground"
-          >
-            Border Design
-            {showBorders ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-          </button>
-          <AnimatePresence>
-            {showBorders && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="grid grid-cols-4 gap-2 mt-3">
-                  {BORDER_OPTIONS.map(opt => (
-                    <button
-                      key={opt.id}
-                      onClick={() => setSelectedFrame(opt.id)}
-                      className={`flex flex-col items-center gap-1 py-2 px-1 rounded-xl text-xs transition-all ${
-                        selectedFrame === opt.id
-                          ? 'ring-2 ring-purple-400 bg-purple-50'
-                          : 'hover:bg-gray-50'
-                      }`}
-                    >
-                      <div
-                        className="w-8 h-8 rounded-sm border border-gray-200"
-                        style={{ background: opt.bg === 'transparent' ? 'repeating-linear-gradient(45deg, #e5e7eb 0px, #e5e7eb 2px, white 2px, white 8px)' : opt.bg }}
-                      />
-                      <span className="text-muted-foreground leading-none">{opt.label}</span>
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Filter picker */}
-        <div className="bg-white/70 backdrop-blur-sm rounded-3xl p-5 shadow-sm border border-blue-100">
-          <button
-            onClick={() => setShowFilters(v => !v)}
-            className="flex items-center justify-between w-full font-semibold text-sm text-foreground"
-          >
-            Photo Filter
-            {showFilters ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
-          </button>
-          <AnimatePresence>
-            {showFilters && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden"
-              >
-                <div className="grid grid-cols-3 gap-2 mt-3">
-                  {FILTER_OPTIONS.map(f => (
-                    <button
-                      key={f.id}
-                      onClick={() => setSelectedFilter(f.id)}
-                      className={`py-2.5 px-3 rounded-xl text-sm font-medium transition-all ${
-                        selectedFilter === f.id
-                          ? 'bg-blue-400 text-white shadow-md scale-105'
-                          : 'bg-white hover:bg-blue-50 text-foreground border border-blue-100'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-
-        {/* Download & retake */}
-        <div className="flex flex-col gap-3 pt-2">
+        {/* Pinned action buttons at the bottom */}
+        <div className="shrink-0 p-4 border-t border-rose-100 flex flex-col gap-2 bg-white/40 backdrop-blur-sm">
           <Button
             size="lg"
             onClick={downloadStrip}
             disabled={isDownloading || localPhotos.every(p => !p)}
-            className="w-full rounded-full py-6 text-base bg-rose-400 hover:bg-rose-500 text-white border-0 shadow-lg transition-all"
+            className="w-full rounded-full py-5 text-sm bg-rose-400 hover:bg-rose-500 text-white border-0 shadow-md"
           >
-            {isDownloading ? (
-              'Preparing...'
-            ) : (
-              <span className="flex items-center gap-2"><Download className="w-5 h-5" /> Save Strip to Device</span>
-            )}
+            {isDownloading
+              ? 'Preparing...'
+              : <span className="flex items-center gap-2"><Download className="w-4 h-4" /> Save Strip to Device</span>
+            }
           </Button>
-          <Button
-            variant="outline"
-            size="lg"
-            onClick={handleRetake}
-            className="w-full rounded-full py-6 text-base border-rose-200 text-rose-500 hover:bg-rose-50"
-          >
+          <Button variant="outline" onClick={handleRetake}
+            className="w-full rounded-full py-5 text-sm border-rose-200 text-rose-500 hover:bg-rose-50">
             <RefreshCcw className="w-4 h-4 mr-2" /> Start Over
           </Button>
         </div>
       </motion.div>
+
     </div>
   );
 }
